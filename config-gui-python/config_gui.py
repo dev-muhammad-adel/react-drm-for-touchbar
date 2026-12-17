@@ -157,7 +157,7 @@ SECTION_DESCS = {
     'DISPLAY': 'Screen timing and brightness',
     'SLEEP': 'Touch Bar behavior around system sleep',
     'LAYER_TRANSITION': 'Timing for switching between layers',
-    'THEME': 'Font and visual style',
+    'THEME': 'Preset or custom colors, background, and logo',
     'DOCK': "Pinned apps and the dock's appearance",
     'DEFAULT_BROWSER_KEYS': 'Shortcuts sent to any browser window',
     'BROWSER_KEY_OVERRIDES': 'Per-browser shortcut overrides',
@@ -180,6 +180,7 @@ UNION_FIELDS = {
     'ACTIVE_WINDOW.backend': ['auto', 'hyprland', 'niri', 'gnome', 'plasma', 'xorg'],
     'FN_LAYER.mode': ['hold', 'toggle', 'double-tap'],
     'DOCK.shortcut.mode': ['hold', 'toggle', 'double-tap'],
+    'THEME.backgroundMode': ['theme', 'color', 'image'],
 }
 
 ICON_CHOICES = [
@@ -2170,6 +2171,9 @@ class ConfigGUI:
             is_theme = path == 'DOCK.icons.theme'
             is_theme_select = path == 'THEME.theme'
             is_font = path == 'THEME.fontFamily'
+            is_color = (path == 'THEME.backgroundColor'
+                        or path.startswith('THEME.customColors.'))
+            is_image_path = path in ('THEME.backgroundImage', 'THEME.logo')
             row = self._field_row(humanize(key))
 
             if isinstance(val, bool):
@@ -2193,6 +2197,39 @@ class ConfigGUI:
                 sel = self._font_selector(scalar(val) or '', lambda v, p=path: self._edited(p, v))
                 sel.set_halign(Gtk.Align.END)
                 row.pack_end(sel, False, False, 0)
+            elif is_color and isinstance(val, str):
+                rgba = Gdk.RGBA()
+                if not rgba.parse(val):
+                    rgba.parse('#000000')
+                button = Gtk.ColorButton.new_with_rgba(rgba)
+                button.set_use_alpha(False)
+                button.set_valign(Gtk.Align.CENTER)
+                def on_color_set(color_button, p=path):
+                    color = color_button.get_rgba()
+                    hex_value = '#%02x%02x%02x' % (
+                        round(color.red * 255),
+                        round(color.green * 255),
+                        round(color.blue * 255),
+                    )
+                    self._edited(p, hex_value)
+                button.connect('color-set', on_color_set)
+                row.pack_end(button, False, False, 0)
+            elif is_image_path and isinstance(val, str):
+                controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                entry = Gtk.Entry()
+                entry.set_text(val)
+                entry.set_placeholder_text('Built-in default' if path == 'THEME.logo'
+                                           else 'No image selected')
+                entry.set_size_request(200, -1)
+                entry.connect('changed', lambda en, p=path: self._edited(p, en.get_text()))
+                browse = Gtk.Button(label='Browse…')
+                browse.connect('clicked', lambda _b, p=path, en=entry: self._choose_image(p, en))
+                clear = Gtk.Button(label='Clear')
+                clear.connect('clicked', lambda _b, en=entry: en.set_text(''))
+                controls.pack_start(entry, True, True, 0)
+                controls.pack_start(browse, False, False, 0)
+                controls.pack_start(clear, False, False, 0)
+                row.pack_end(controls, False, False, 0)
             elif choices or is_theme:
                 combo = Gtk.ComboBoxText()
                 items = (['Auto-detect'] + list(dict.fromkeys(
@@ -2249,6 +2286,28 @@ class ConfigGUI:
                 row.pack_end(e, False, False, 0)
 
             container.pack_start(row, False, False, 0)
+
+    def _choose_image(self, path, entry):
+        dialog = Gtk.FileChooserDialog(
+            title='Choose image',
+            transient_for=self.win,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        dialog.add_buttons(
+            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+            Gtk.STOCK_OPEN, Gtk.ResponseType.ACCEPT,
+        )
+        image_filter = Gtk.FileFilter()
+        image_filter.set_name('Images')
+        for mime in ('image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'):
+            image_filter.add_mime_type(mime)
+        dialog.add_filter(image_filter)
+        response = dialog.run()
+        if response == Gtk.ResponseType.ACCEPT:
+            selected = dialog.get_filename()
+            if selected:
+                entry.set_text(selected)
+        dialog.destroy()
 
     def _csv_changed(self, path, entry):
         arr = [s.strip() for s in entry.get_text().split(',') if s.strip()]

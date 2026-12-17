@@ -11,47 +11,44 @@
 import { THEME } from './utils/configLoader';
 import { THEMES } from './themes';
 
-
 export interface ThemeColours {
-  // Brand / interactive
   primary: string;
   primaryHover: string;
   secondary: string;
-
-  // Backgrounds & surfaces
   background: string;
   surface: string;
   surfaceVariant: string;
-
-  // Text
   textPrimary: string;
   textSecondary: string;
   textDisabled: string;
-
-  // Lines
   border: string;
-  borderWidth:number;
+  borderWidth: number;
   divider: string;
-
-  // Status / semantic
   success: string;
   warning: string;
   error: string;
   info: string;
-
-  // Effects
   overlay: string;
   shadow: string;
 }
 
 const DEFAULT_THEME = 'macos';
 
-function resolve(): ThemeColours {
-  return THEMES[THEME.theme] ?? THEMES[DEFAULT_THEME];
+export function resolveTheme(
+  theme: string,
+  useCustomColors: boolean,
+  customColors: Partial<ThemeColours>,
+): ThemeColours {
+  const palette = THEMES[theme] ?? THEMES[DEFAULT_THEME];
+  return useCustomColors ? { ...palette, ...customColors } : palette;
 }
 
 /** The active colour palette, resolved from THEME.theme by name. */
-export const SELECTED_THEME: ThemeColours = resolve();
+export const SELECTED_THEME: ThemeColours = resolveTheme(
+  THEME.theme,
+  THEME.useCustomColors,
+  THEME.customColors,
+);
 
 /** Hex `#rrggbb` → `rgba(r, g, b, a)` for translucent fills from a theme slot. */
 export function withAlpha(hex: string, a: number): string {

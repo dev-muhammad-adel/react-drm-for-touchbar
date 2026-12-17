@@ -71,6 +71,33 @@ export const THEME = {
   fontFamily: 'IosevkaTerm Nerd Font' as string,
   /** Active colour theme — must match a palette name in lib/themes.ts. */
   theme: 'macos' as 'macos' | 'adwaitadark' | 'darkhighcontrast',
+  useCustomColors: false,
+  customColors: {
+    primary:        '#5b8def',
+    primaryHover:   '#4a74d6',
+    secondary:      '#373737',
+    background:     '#000000',
+    surface:        '#373737',
+    surfaceVariant: '#474747',
+    textPrimary:    '#cccccc',
+    textSecondary:  '#94a3b8',
+    textDisabled:   '#64748b',
+    border:         '#171717',
+    borderWidth:    2,
+    divider:        '#1e293b',
+    success:        '#4ade80',
+    warning:        '#fde047',
+    error:          '#f87171',
+    info:           '#38bdf8',
+    overlay:        '#272727',
+    shadow:         '#000000',
+  },
+  /** 'theme' uses the selected palette background; 'color' and 'image' override it. */
+  backgroundMode: 'theme' as 'theme' | 'color' | 'image',
+  backgroundColor: '#000000',
+  backgroundImage: '',
+  /** Optional image path used by both the startup screen and the regular UI. */
+  logo: '',
 } as const;
 
 // ─── Active window tracking ─────────────────────────────────────────────────

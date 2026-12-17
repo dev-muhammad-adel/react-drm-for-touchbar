@@ -505,6 +505,14 @@ shown on the left side of the split layer.
 Key overrides per browser can be configured in `linux-touchbar-control-center/config.ts`
 (`BROWSER_KEY_OVERRIDES`).
 
+### Touch Bar appearance
+
+The Config GUI's **Theme** section lets you choose a preset palette or enable
+custom colors, select the palette background, a solid color, or an image
+(PNG, JPEG, WebP, or SVG), and choose a logo image for both the startup screen
+and regular UI. Clear the image or logo path to restore its default. Save the
+settings and restart the service for them to take effect.
+
 ## Konsole integration
 
 The Konsole panel can show suggestions without additional configuration.
